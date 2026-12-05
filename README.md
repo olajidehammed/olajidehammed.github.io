@@ -4,11 +4,11 @@ A static, responsive portfolio website for twelve technical projects in health d
 
 ## Run locally
 
-Open `index.html` in a browser. No dependencies, backend, external assets or analytics are required. Category filters and search run entirely in the browser. The public projects use synthetic data; the linked research repositories are historical development snapshots, not published findings.
+Open `docs/index.html` in a browser. No dependencies, backend, external assets or analytics are required. Category filters and search run entirely in the browser. The public projects use synthetic data; the linked research repositories are historical development snapshots, not published findings.
 
 ## Publish
 
-Create a public repository named `olajidehammed.github.io` and upload `index.html` and this README to the root of `main`. In Settings → Pages choose Deploy from a branch → main → / (root). The site address is https://olajidehammed.github.io/.
+Create a public repository named `olajidehammed.github.io` and place `index.html` in `docs/` and this README in the root of `main`. In Settings → Pages choose Deploy from a branch → main → /docs. The site address is https://olajidehammed.github.io/.
 
 ## Maintenance
 
