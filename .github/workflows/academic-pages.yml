@@ -1,0 +1,52 @@
+name: Deploy academic website and ORCID works
+on:
+  workflow_dispatch:
+    inputs:
+      skip_orcid:
+        description: Deploy checked-in fallback without contacting ORCID
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 6 * * 0'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'scripts/sync_orcid.py'
+      - '.github/workflows/academic-pages.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: academic-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Validate public-only rendering
+        run: python3 scripts/sync_orcid.py --self-test
+      - name: Synchronize ORCID works
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.skip_orcid }}
+        run: python3 scripts/sync_orcid.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
