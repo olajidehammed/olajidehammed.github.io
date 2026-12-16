@@ -1,0 +1,6 @@
+# ORCID publication list
+The curated portfolio remains in docs/index.html. docs/works.html is a static fallback containing three previously reported published software records. The build script scripts/sync_orcid.py generates a fresh public-only ORCID list in a temporary Pages build; it does not modify the private registry or commit API output to the repository. It uses the unauthenticated public ORCID endpoint for a personal, non-commercial research profile.
+
+One-time setup: Settings → Pages → Build and deployment → Source → GitHub Actions. Run the "Deploy academic website and ORCID works" workflow manually from Actions and confirm success. Scheduled runs occur weekly on Sundays at 06:17 UTC; ordinary website changes on main also trigger deployment. GitHub schedules may be delayed or disabled after inactivity. A failed API request stops the build before deployment, preserving the previous site. If needed, manually run the workflow with skip_orcid enabled to deploy the checked-in fallback. Verify the live site after deployment; an installed workflow is not proof of successful synchronization.
+
+New published works: include ORCID, check public visibility and DOI, then the next successful run updates the works list. Curated homepage content still requires selective updates. Do not store tokens or confidential metadata here.
