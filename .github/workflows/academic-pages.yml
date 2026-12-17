@@ -35,7 +35,15 @@ jobs:
         run: python3 scripts/sync_orcid.py --self-test
       - name: Synchronize ORCID works
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.skip_orcid }}
+        id: orcid_sync
+        continue-on-error: true
         run: python3 scripts/sync_orcid.py
+      - name: Report fallback if synchronization failed
+        if: ${{ steps.orcid_sync.outcome == 'failure' }}
+        run: |
+          echo "::warning::ORCID synchronization failed. Deploying the checked-in curated public archive list instead."
+          test -s docs/works.html
+          echo "ORCID sync failed; website deployed with the curated fallback, not a fresh ORCID snapshot." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs

@@ -20,17 +20,17 @@ def extract(payload):
     works = []
     seen = set()
     for group in payload['group']:
-        public = [w for w in group.get('work-summary', []) if w.get('visibility') == 'PUBLIC']
+        public = [w for w in group.get('work-summary', []) if str(w.get('visibility') or '').strip().lower() == 'public']
         if not public:
             continue
         w = max(public, key=lambda x: int(x.get('display-index') or 0))
         title = value((w.get('title') or {}).get('title'))
         if not title:
             continue
-        ids = (w.get('external-ids') or {}).get('external-id', [])
+        ids = (w.get('external-ids') or {}).get('external-id') or []
         doi = next((i.get('external-id-value', '').strip().lower() for i in ids
                     if i.get('external-id-type', '').lower() == 'doi'
-                    and i.get('external-id-relationship') == 'SELF'
+                    and str(i.get('external-id-relationship') or '').strip().lower() == 'self'
                     and re.fullmatch(r'10\.\d{4,9}/\S+', i.get('external-id-value', '').strip())), '')
         key = doi or str(w.get('put-code') or title)
         if key in seen:
@@ -63,15 +63,20 @@ def self_test():
         return {'title': {'title': {'value': title}}, 'visibility': visibility, 'display-index': index,
                 'type': 'software', 'publication-date': {'year': {'value': '2026'}},
                 'external-ids': {'external-id': [{'external-id-type': 'doi', 'external-id-relationship': 'SELF', 'external-id-value': doi}]}}
-    public = work('<script>bad</script>', 'PUBLIC', '2', '10.5281/zenodo.123')
+    public = work('<script>bad</script>', 'public', '2', '10.5281/zenodo.123')
     old = work('older duplicate', 'PUBLIC', '1', '10.5281/zenodo.123')
-    private = work('private test record', 'PRIVATE', '3', '10.5281/zenodo.456')
-    data = {'group': [{'work-summary': [old, public, private]}, {'work-summary': [public]}, {'work-summary': [private]}]}
+    private = work('private test record', 'private', '3', '10.5281/zenodo.456')
+    public['external-ids']['external-id'][0]['external-id-relationship'] = 'self'
+    limited = work('limited test record', 'limited', '4', '10.5281/zenodo.789')
+    unknown = work('unknown test record', None, '5', '10.5281/zenodo.999')
+    data = {'group': [{'work-summary': [old, public, private]}, {'work-summary': [public]}, {'work-summary': [private, limited, unknown]}]}
     result = extract(data)
     assert len(result) == 1 and result[0]['doi'] == '10.5281/zenodo.123'
     page = render(result, 'test')
     assert '&lt;script&gt;bad&lt;/script&gt;' in page and '<script>' not in page
     assert 'private test record' not in page and 'older duplicate' not in page
+    assert 'limited test record' not in page and 'unknown test record' not in page
+    assert len(extract({'group': [{'work-summary': [old]}]})) == 1
     print('PASS: public-only filtering, preferred record, deduplication, escaped HTML and DOI link')
 
 if __name__ == '__main__':
